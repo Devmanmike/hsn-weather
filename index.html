@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSN · Howstreamy Weather Network — Live Broadcast</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="weatherFxCanvas" aria-hidden="true"></canvas>
+
+  <div class="hsn-shell" id="hsnApp">
+    <!-- TOP BROADCAST CONTROL BAR -->
+    <div class="hsn-topbar">
+      <div class="hsn-brand">
+        <div class="hsn-logo-pill">HSN</div>
+        <div class="hsn-brand-text">
+          <div class="hsn-brand-title">HOWSTREAMY WEATHER NETWORK</div>
+          <div class="hsn-brand-sub">GLOBAL CYBER-METEOROLOGY DESK · LIVE TELEMETRY</div>
+        </div>
+      </div>
+
+      <div class="hsn-top-right">
+        <div class="hsn-clock-box">
+          <span class="live-dot"></span>
+          <span class="live-tag">LIVE</span>
+          <span id="localClock">--:--:--</span>
+          <span class="utc-sep">|</span>
+          <span id="utcClock">--:-- UTC</span>
+        </div>
+        <button class="hsn-icon-btn" id="studioToggleBtn" title="Switch Studio Background">Studio: Global</button>
+        <button class="hsn-icon-btn" id="fullscreenBtn" title="Toggle Fullscreen">⛶ Fullscreen</button>
+      </div>
+    </div>
+
+    <!-- SEARCH & QUICK CONTROLS -->
+    <div class="hsn-controls-panel">
+      <div class="hsn-search-wrap">
+        <div class="hsn-search-row">
+          <input
+            id="cityInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Search any city or US ZIP code (e.g. Los Angeles, Tokyo, 90210)..."
+            aria-label="Search city or ZIP code"
+          />
+          <button id="searchBtn" class="hsn-btn primary">Search</button>
+        </div>
+        <div id="autocompleteList" class="hsn-autocomplete" role="listbox" aria-label="City suggestions"></div>
+      </div>
+
+      <div class="hsn-action-row">
+        <button id="locBtn" class="hsn-btn">📍 My Location</button>
+        <button id="unitBtn" class="hsn-btn">°F / °C</button>
+        <button id="speakBtn" class="hsn-btn accent">🔊 On Air Report</button>
+        <button id="voiceBtn" class="hsn-btn">🎤 Voice</button>
+        <button id="refreshBtn" class="hsn-btn">↻ Refresh</button>
+        <button id="favSaveBtn" class="hsn-btn">☆ Save City</button>
+      </div>
+
+      <div class="hsn-chips-row" id="favChips"></div>
+      <div id="statusToast" class="hsn-toast" aria-live="polite"></div>
+    </div>
+
+    <!-- LIVE BROADCAST ANCHOR STAGE -->
+    <section class="hsn-stage" aria-label="HSN Live Broadcast Desk">
+      <div class="hsn-stage-bg-wrap">
+        <img
+          id="studioBgImg"
+          src="assets/desk-global-studio.webp"
+          alt="HSN Howstreamy News Network Studio Desk"
+          class="hsn-stage-bg"
+        />
+        <div class="hsn-stage-vignette"></div>
+        <div class="hsn-scanlines" aria-hidden="true"></div>
+
+        <!-- TOP STUDIO OVERLAY BADGES -->
+        <div class="stage-overlay-top">
+          <div class="stage-bug">
+            <span class="bug-live">● LIVE</span>
+            <span class="bug-ch">HSN WEATHER</span>
+            <span class="bug-loc" id="stageCityBadge">LOADING...</span>
+          </div>
+          <div class="stage-onair" id="onAirBadge">
+            <span class="eq-bars" id="eqBars" aria-hidden="true">
+              <i></i><i></i><i></i><i></i><i></i>
+            </span>
+            <span id="onAirText">DESK READY</span>
+          </div>
+        </div>
+
+        <!-- FLOATING HERO TEMP & ANCHOR CAM -->
+        <div class="stage-content-grid">
+          <!-- LEFT: LIVE HERO TELEMETRY -->
+          <div class="stage-hero-card">
+            <div class="hero-city-line">
+              <h1 id="cityName">Loading...</h1>
+              <span class="hero-region" id="cityRegion"></span>
+            </div>
+            <div class="hero-date" id="currentDate">--</div>
+
+            <div class="hero-temp-row">
+              <div class="hero-temp-val" id="heroTemp">--°</div>
+              <div class="hero-cond-col">
+                <div class="hero-emoji" id="heroIcon">🌤️</div>
+                <div class="hero-cond-text" id="heroCondition">Connecting to satellite...</div>
+                <div class="hero-sub-meta">
+                  <span id="heroFeels">Feels --°</span>
+                  <span>·</span>
+                  <span id="heroHiLo">H --° / L --°</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: ANCHOR CAM + LIVE TELEPROMPTER -->
+          <div class="stage-anchor-card">
+            <div class="anchor-cam-header">
+              <span class="cam-tag">ANCHOR CAM · NOVA-7</span>
+              <span class="cam-mood" id="anchorMoodBadge">STANDBY</span>
+            </div>
+            <div class="anchor-cam-body">
+              <div class="anchor-portrait-wrap" id="anchorPortraitWrap">
+                <img
+                  id="anchorPortrait"
+                  src="assets/pose-listen.webp"
+                  alt="HSN Weather Anchor"
+                  class="anchor-portrait"
+                />
+                <div class="portrait-ring"></div>
+              </div>
+              <div class="anchor-script-wrap">
+                <div class="anchor-headline" id="anchorHeadline">Standing by at the HSN Weather Desk</div>
+                <p class="anchor-commentary" id="anchorCommentary">
+                  Tuning into global Open-Meteo telemetry. Enter a city or tap My Location for your live broadcast report.
+                </p>
+                <div class="anchor-mini-actions">
+                  <button class="mini-pill-btn" id="quickSpeakBtn">▶ Speak Broadcast</button>
+                  <button class="mini-pill-btn" id="cyclePoseBtn">↻ Pose</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOWER-THIRD CHYRON & SCROLLING TICKER -->
+      <div class="hsn-chyron">
+        <div class="chyron-main">
+          <div class="chyron-badge" id="chyronBadge">LIVE FORECAST</div>
+          <div class="chyron-headline" id="chyronHeadline">
+            HOWSTREAMY WEATHER NETWORK · INITIALIZING GLOBAL WEATHER FEED...
+          </div>
+          <div class="chyron-brand-box">
+            <span class="cb-hsn">HSN</span>
+            <span class="cb-live">LIVE</span>
+          </div>
+        </div>
+        <div class="chyron-ticker-bar">
+          <div class="ticker-label">TICKER</div>
+          <div class="ticker-track">
+            <div class="ticker-content" id="tickerContent">
+              HSN GLOBAL WEATHER DESK · REAL-TIME TELEMETRY POWERED BY OPEN-METEO · STAY CONNECTED · STAY INFORMED · ONLY ON HOWSTREAMY NEWS
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- METRICS TELEMETRY GRID -->
+    <section class="hsn-section" aria-label="Current Weather Metrics">
+      <div class="section-head">
+        <h2>📡 LIVE ATMOSPHERIC TELEMETRY</h2>
+        <span class="section-sub" id="lastUpdated">Updated --</span>
+      </div>
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="m-top"><span class="m-ico">💧</span><span class="m-lbl">HUMIDITY</span></div>
+          <div class="m-val" id="mHumidity">--%</div>
+          <div class="m-bar"><div class="m-bar-fill" id="mHumidityBar"></div></div>
+          <div class="m-sub" id="mDewPoint">Dew point --°</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="m-top"><span class="m-ico">💨</span><span class="m-lbl">WIND &amp; COMPASS</span></div>
+          <div class="m-wind-row">
+            <div>
+              <div class="m-val" id="mWind">--</div>
+              <div class="m-sub" id="mWindGust">Gusts --</div>
+            </div>
+            <div class="wind-compass" title="Wind Direction">
+              <svg viewBox="0 0 48 48" width="44" height="44">
+                <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(0,229,255,0.28)" stroke-width="2" />
+                <text x="24" y="10" text-anchor="middle" fill="#8fb3d9" font-size="7" font-family="Orbitron">N</text>
+                <g id="windArrowGroup" transform="rotate(0 24 24)">
+                  <polygon points="24,11 28,27 24,23 20,27" fill="#00e5ff" />
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="m-top"><span class="m-ico">☀️</span><span class="m-lbl">UV INDEX</span></div>
+          <div class="m-val-row">
+            <span class="m-val" id="mUv">--</span>
+            <span class="uv-badge" id="mUvBadge">--</span>
+          </div>
+          <div class="m-sub" id="mUvNote">Solar exposure telemetry</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="m-top"><span class="m-ico">🌧️</span><span class="m-lbl">PRECIPITATION</span></div>
+          <div class="m-val" id="mPrecip">--</div>
+          <div class="m-sub" id="mPrecipProb">Next hour rain chance: --%</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="m-top"><span class="m-ico">🌡️</span><span class="m-lbl">PRESSURE</span></div>
+          <div class="m-val" id="mPressure">-- hPa</div>
+          <div class="m-sub" id="mPressureNote">Sea-level barometric</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="m-top"><span class="m-ico">👁️</span><span class="m-lbl">VISIBILITY</span></div>
+          <div class="m-val" id="mVisibility">--</div>
+          <div class="m-sub" id="mCloudCover">Cloud cover: --%</div>
+        </div>
+
+        <div class="metric-card sun-card">
+          <div class="m-top"><span class="m-ico">🌅</span><span class="m-lbl">DAYLIGHT ARC</span></div>
+          <div class="sun-arc-wrap">
+            <svg viewBox="0 0 180 62" class="sun-arc-svg">
+              <path d="M 14 54 A 76 48 0 0 1 166 54" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="3" stroke-dasharray="4 4" />
+              <path id="sunArcProgress" d="M 14 54 A 76 48 0 0 1 166 54" fill="none" stroke="url(#sunGrad)" stroke-width="3.5" stroke-linecap="round" />
+              <defs>
+                <linearGradient id="sunGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#ff9d2e" />
+                  <stop offset="50%" stop-color="#00e5ff" />
+                  <stop offset="100%" stop-color="#b44cff" />
+                </linearGradient>
+              </defs>
+              <circle id="sunDot" cx="90" cy="14" r="5" fill="#ffd166" />
+            </svg>
+            <div class="sun-times">
+              <span>☀ <strong id="mSunrise">--:--</strong></span>
+              <span>☾ <strong id="mSunset">--:--</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="metric-card">
+          <div class="m-top"><span class="m-ico">🌐</span><span class="m-lbl">COORDINATES</span></div>
+          <div class="m-val m-val-sm" id="mCoords">--°, --°</div>
+          <div class="m-sub" id="mTimezone">Timezone: --</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 24-HOUR INTERACTIVE HOURLY FORECAST -->
+    <section class="hsn-section" aria-label="24-Hour Interactive Hourly Forecast">
+      <div class="section-head">
+        <h2>⏰ 24-HOUR INTERACTIVE FORECAST</h2>
+        <span class="section-sub">Temperature curve &amp; precipitation chance</span>
+      </div>
+      <div class="chart-panel">
+        <div class="chart-tooltip" id="chartTooltip">Hover or tap any hour</div>
+        <div class="chart-scroll-wrap">
+          <svg id="hourlyChartSvg" class="hourly-chart-svg" viewBox="0 0 960 210" preserveAspectRatio="none" aria-label="24-hour temperature and rain chart"></svg>
+        </div>
+      </div>
+      <div class="hourly-cards" id="hourlyCards"></div>
+    </section>
+
+    <!-- 7-DAY EXTENDED FORECAST & LIVE RADAR GRID -->
+    <div class="hsn-two-col">
+      <!-- 7-DAY FORECAST -->
+      <section class="hsn-section" aria-label="7-Day Extended Forecast">
+        <div class="section-head">
+          <h2>📅 7-DAY EXTENDED OUTLOOK</h2>
+          <span class="section-sub">Daily range &amp; rain odds</span>
+        </div>
+        <div class="daily-list" id="dailyList"></div>
+      </section>
+
+      <!-- LIVE INTERACTIVE WEATHER RADAR -->
+      <section class="hsn-section" aria-label="Live Interactive Weather Radar">
+        <div class="section-head">
+          <h2>🛰️ LIVE INTERACTIVE RADAR</h2>
+          <div class="radar-layer-btns" id="radarLayers">
+            <button class="radar-pill active" data-overlay="radar">Radar</button>
+            <button class="radar-pill" data-overlay="rain">Rain</button>
+            <button class="radar-pill" data-overlay="wind">Wind</button>
+            <button class="radar-pill" data-overlay="clouds">Clouds</button>
+            <button class="radar-pill" data-overlay="temp">Temp</button>
+          </div>
+        </div>
+        <div class="radar-frame-wrap">
+          <iframe
+            id="radarIframe"
+            title="Live Interactive Weather Radar"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen
+          ></iframe>
+        </div>
+      </section>
+    </div>
+
+    <!-- WORLD WEATHER DESK -->
+    <section class="hsn-section" aria-label="Global Broadcast Cities">
+      <div class="section-head">
+        <h2>🌍 HSN GLOBAL BUREAU TEMPS</h2>
+        <span class="section-sub">Tap any bureau to switch broadcast</span>
+      </div>
+      <div class="world-grid" id="worldGrid"></div>
+    </section>
+
+    <div class="hsn-credits">
+      <span>HSN · Howstreamy Weather Network</span>
+      <span>·</span>
+      <span>Live telemetry via <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> &amp; <a href="https://www.windy.com/" target="_blank" rel="noopener">Windy Radar</a></span>
+      <span>·</span>
+      <span>Forecasts are informational estimates, not official emergency alerts.</span>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
